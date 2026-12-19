@@ -1,8 +1,9 @@
-"""Учебный мониторинг угроз. Запуск: python monitor.py --help."""
+"""Анализ лога Suricata и оценка риска."""
 
 import argparse
 import json
 import logging
+import re
 import smtplib
 import ssl
 from bisect import bisect_right
@@ -10,7 +11,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 from plots import LEVELS, make_plots
-from sources import CVE, ROOT, enrich, load_events
+from sources import CVE, ROOT, check_domains, enrich, load_events
 
 logger = logging.getLogger(__name__)
 
@@ -26,13 +27,17 @@ def score_risk(alerts, peak, records, threshold):
     return min(100, sum(points.values())), points
 
 
-def analyze(events, info, config):
+def analyze(events, info, config, vt=None):
+    vt = vt or {}
     findings = []
     observed = set()
     threshold = config["dns_threshold"]
 
-    def add(ip, alerts, peak, cves, reasons):
+    def add(ip, alerts, peak, cves, reasons, domains=None):
         score, points = score_risk(alerts, peak, [info[c] for c in cves], threshold)
+        if domains:
+            points["virustotal"] = min(20, 5 * max(vt[d] for d in domains))
+            score = min(100, score + points["virustotal"])
         level = LEVELS[bisect_right(config["risk_thresholds"], score)]
         findings.append(
             {
@@ -41,6 +46,7 @@ def analyze(events, info, config):
                 "dns_peak": peak,
                 "cves": cves,
                 "reasons": reasons,
+                "checked_domains": domains or [],
                 "points": points,
                 "risk_score": score,
                 "risk_level": level,
@@ -53,7 +59,10 @@ def analyze(events, info, config):
         peak = int(counts.max()) if not counts.empty else 0
         cves = sorted({c for values in group["cves"] for c in values})
         observed.update(cves)
+        domains = sorted(set(group["domain"]) & set(vt))
         reasons = []
+        if any(vt[d] for d in domains):
+            reasons.append("VirusTotal отметил домен из DNS-запроса")
         if alerts:
             reasons.append("Срабатывание Suricata")
         if peak >= threshold:
@@ -61,18 +70,18 @@ def analyze(events, info, config):
         if any(info[c]["high_cvss"] for c in cves):
             reasons.append("Высокий CVSS")
         if reasons:
-            add(ip, alerts, peak, cves, reasons)
+            add(ip, alerts, peak, cves, reasons, domains)
 
-    # Если CVE есть только в списке из настроек, её IP неизвестен.
+    # У CVE из настроек может не быть связанного IP.
     for cve in sorted(set(info) - observed):
         if info[cve]["high_cvss"]:
-            add(None, 0, 0, [cve], ["Высокий CVSS в контрольном списке"])
+            add(None, 0, 0, [cve], ["Высокий балл CVSS у уязвимости из списка"])
     return sorted(findings, key=lambda row: -row["risk_score"])
 
 
 def notify(message, smtp, timeout):
     if not all(smtp.get(k) for k in ("host", "user", "password", "recipient")):
-        logger.info("Имитация email: %s", message)
+        logger.info("Письмо не отправлялось: %s", message)
         return "email_simulated"
     try:
         letter = EmailMessage()
@@ -90,7 +99,7 @@ def notify(message, smtp, timeout):
             server.send_message(letter)
         return "email_sent"
     except (OSError, smtplib.SMTPException, ValueError, TypeError):
-        logger.warning("Не удалось отправить email")
+        logger.warning("Не удалось отправить письмо")
         return "email_failed"
 
 
@@ -104,7 +113,7 @@ def respond(item, config, send_email=False):
         print(message)
         actions.append("console")
     if level == LEVELS[3] and item["ip"]:
-        print("  Имитация блокировки IP", target)
+        print("  Учебная блокировка IP", target)
         logger.info("Имитация блокировки IP %s", target)
         actions.append("block_simulated")
     if level in LEVELS[2:]:
@@ -112,9 +121,9 @@ def respond(item, config, send_email=False):
         print(
             " ",
             {
-                "email_sent": "Email отправлен",
-                "email_failed": "Ошибка отправки email",
-                "email_simulated": "Имитация отправки email",
+                "email_sent": "Письмо отправлено",
+                "email_failed": "Не удалось отправить письмо",
+                "email_simulated": "Отправка письма имитируется",
             }[action],
         )
         actions.append(action)
@@ -122,14 +131,14 @@ def respond(item, config, send_email=False):
 
 
 def settings():
-    parser = argparse.ArgumentParser(description="Анализ Suricata, Vulners и FIRST EPSS")
+    parser = argparse.ArgumentParser(description="Проверка событий Suricata")
     parser.add_argument("--config", type=Path, help="Путь к локальному config.json")
     parser.add_argument("--log", type=Path, help="Файл Suricata EVE JSON")
-    parser.add_argument("--output", type=Path, help="Каталог отчёта и графиков")
-    parser.add_argument("--dns-threshold", type=int, help="Запросов за календарную минуту")
+    parser.add_argument("--output", type=Path, help="Папка для отчёта и графиков")
+    parser.add_argument("--dns-threshold", type=int, help="Порог DNS-запросов за минуту")
     parser.add_argument("--cvss-threshold", type=float, help="Порог CVSS от 0 до 10")
-    parser.add_argument("--offline", action="store_true", help="Не обращаться к сети")
-    parser.add_argument("--send-email", action="store_true", help="Разрешить отправку через SMTP")
+    parser.add_argument("--offline", action="store_true", help="Работать без интернета")
+    parser.add_argument("--send-email", action="store_true", help="Отправлять письма через SMTP")
     args = parser.parse_args()
     default = ROOT / "config.example.json"
     local = ROOT / "config.json"
@@ -160,6 +169,10 @@ def settings():
             parser.error("Проверьте пороги DNS, CVSS и тайм-аут")
         if not all(CVE.fullmatch(c) for c in config["watch_cves"]):
             parser.error("Неверный формат CVE")
+        if not isinstance(config["virustotal_api_key"], str) or not all(
+            re.fullmatch(r"[a-z0-9-]+(?:[.][a-z0-9-]+)+", name) for name in config["vt_domains"]
+        ):
+            parser.error("Проверьте ключ VirusTotal и список доменов")
         if not isinstance(config["smtp"], dict) or not isinstance(config["vulners_api_key"], str):
             parser.error("Проверьте настройки SMTP и Vulners")
     except (ValueError, KeyError, TypeError, OSError):
@@ -187,10 +200,15 @@ def main():
     ids = {c for values in events["cves"] for c in values}
     ids.update(c.upper().replace("_", "-") for c in config["watch_cves"])
     info, status = enrich(ids, config, args.offline)
-    print(f"Vulners API: {status['Vulners']}. FIRST EPSS: {status['FIRST']}.")
+    vt, status["VirusTotal"] = check_domains(events, config, args.offline)
+    if vt:
+        for name, count in vt.items():
+            print(f"VirusTotal — {name}, срабатываний: {count}")
     if any(v["cvss_source"] == "Vulners docs" for v in info.values()):
-        print("Использованы оценки CVSS из примера ответа Vulners.")
-    findings = analyze(events, info, config)
+        print("Использован сохранённый пример Vulners.")
+    if any(v["epss"] is not None for v in info.values()):
+        print("Получены оценки FIRST EPSS.")
+    findings = analyze(events, info, config, vt)
     for item in findings:
         item["actions"] = respond(item, config, args.send_email)
     report = {
@@ -198,6 +216,7 @@ def main():
         "sources": {"Suricata": stats, **status},
         "settings": {k: config[k] for k in ("dns_threshold", "cvss_threshold", "risk_thresholds")},
         "vulnerabilities": info,
+        "virustotal_malicious": vt,
         "summary": {level: sum(f["risk_level"] == level for f in findings) for level in LEVELS},
         "threats": findings,
     }

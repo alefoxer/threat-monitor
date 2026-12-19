@@ -6,6 +6,8 @@
   "cvss_threshold": 7.0,
   "risk_thresholds": [25, 50, 75],
   "timeout": 6,
+  "virustotal_api_key": "",
+  "vt_domains": ["example.org"],
   "vulners_api_key": "",
   "watch_cves": ["CVE-2023-6548", "CVE-2023-6549"],
   "smtp": {

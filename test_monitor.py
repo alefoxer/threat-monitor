@@ -1,4 +1,4 @@
-"""Проверки выполняются без сетевых запросов и реальной почты."""
+"""Тесты без доступа к сети."""
 
 import json
 import subprocess
@@ -12,7 +12,7 @@ import requests
 
 from monitor import analyze, notify, respond, score_risk
 from plots import LEVELS, make_plots
-from sources import ROOT, cvss_score, enrich, load_events
+from sources import ROOT, check_domains, cvss_score, enrich, load_events
 
 
 class MonitorTests(unittest.TestCase):
@@ -65,6 +65,74 @@ class MonitorTests(unittest.TestCase):
         result = analyze(events, info, self.cfg)
         self.assertEqual(len(result), 1)
         self.assertIsNone(result[0]["ip"])
+
+    @patch("sources.requests.request")
+    def test_virustotal_domain(self, request):
+        events, _ = load_events(ROOT / self.cfg["log"])
+        self.cfg["virustotal_api_key"] = "test"
+        request.return_value.status_code = 200
+        request.return_value.json.return_value = {
+            "data": {"id": "example.org", "attributes": {"last_analysis_stats": {"malicious": 2}}}
+        }
+        vt, status = check_domains(events, self.cfg)
+        self.assertEqual(status, "ok")
+        request.assert_called_once_with(
+            "GET",
+            "https://www.virustotal.com/api/v3/domains/example.org",
+            headers={"x-apikey": "test"},
+            timeout=self.cfg["timeout"],
+            allow_redirects=False,
+        )
+        info, _ = enrich(self.ids, self.cfg, offline=True)
+        threats = analyze(events, info, self.cfg, vt)
+        self.assertEqual(threats[0]["ip"], "192.0.2.10")
+        self.assertEqual(threats[0]["risk_score"], 96)
+        self.assertEqual(threats[0]["checked_domains"], ["example.org"])
+        self.assertTrue(all(not t["checked_domains"] for t in threats[1:]))
+
+    @patch("sources.requests.request")
+    def test_virustotal_limits(self, request):
+        events, _ = load_events(ROOT / self.cfg["log"])
+        self.assertEqual(check_domains(events, self.cfg), ({}, "no_key"))
+        self.cfg["virustotal_api_key"] = "test"
+        self.assertEqual(check_domains(events, self.cfg, offline=True), ({}, "offline"))
+        request.assert_not_called()
+        request.return_value.status_code = 429
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(check_domains(events, self.cfg), ({}, "rate_limit"))
+
+    @patch("sources.requests.request")
+    def test_public_vulners(self, request):
+        cve = self.ids[0]
+        public = Mock(status_code=200)
+        public.json.return_value = {
+            "result": {
+                "references": {
+                    "nvd": [
+                        {"id": "NVD:" + self.ids[1], "cvss": {"score": 3}},
+                        {"id": "NVD:" + cve, "cvss": {"score": 9.1}},
+                    ]
+                }
+            }
+        }
+        first = Mock(status_code=200)
+        first.json.return_value = {"data": []}
+        request.side_effect = [public, first]
+        info, status = enrich([cve], self.cfg)
+        self.assertEqual(status["Vulners"], "ok")
+        self.assertNotIn("headers", request.call_args_list[0].kwargs)
+        self.assertEqual(info[cve]["cvss"], 9.1)
+
+    @patch("sources.requests.request")
+    def test_vulners_forbidden(self, request):
+        first = Mock(status_code=200)
+        first.json.return_value = {"data": [{"cve": self.ids[0], "epss": "0.12"}]}
+        request.side_effect = [Mock(status_code=403), first]
+        with self.assertLogs(level="WARNING"):
+            info, status = enrich(self.ids, self.cfg)
+        self.assertEqual(status, {"Vulners": "http_403", "FIRST": "ok"})
+        self.assertEqual(info[self.ids[0]]["cvss_source"], "Vulners docs")
+        self.assertEqual(info[self.ids[0]]["epss"], 0.12)
 
     @patch("sources.requests.request")
     def test_api_priority(self, request):
@@ -131,7 +199,7 @@ class MonitorTests(unittest.TestCase):
     def test_risk_boundaries(self):
         events, _ = load_events(ROOT / self.cfg["log"])
         dns = events[events.ip == "192.0.2.50"]
-        # У этого адреса 15 баллов. Проверяю включение нижней границы уровня.
+        # У этого IP ровно 15 баллов.
         for cuts, level in zip(([16, 20, 25], [15, 20, 25], [10, 15, 25], [5, 10, 15]), LEVELS):
             self.cfg["risk_thresholds"] = cuts
             self.assertEqual(analyze(dns, {}, self.cfg)[0]["risk_level"], level)

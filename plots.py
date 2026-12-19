@@ -1,4 +1,4 @@
-"""Два графика для отчёта. Не требуют графического интерфейса."""
+"""Графики по данным отчёта."""
 
 import matplotlib
 
@@ -32,8 +32,8 @@ def make_plots(report, output):
         (t for t in report["threats"] if t["ip"] and t["dns_peak"]), key=lambda t: -t["dns_peak"]
     )[:5]
     fig, ax = canvas(
-        "Пиковая частота DNS-запросов",
-        f"До пяти IP из отчёта  •  Максимум за минуту UTC  •  Порог — {threshold}",
+        "Сколько DNS-запросов пришло за минуту",
+        f"Для каждого IP показан максимум. Пунктиром отмечен порог в {threshold} запросов.",
     )
     if ranked:
         values = [row["dns_peak"] for row in ranked]
@@ -49,13 +49,13 @@ def make_plots(report, output):
         ax.axvline(threshold, color="#AC5323", ls="--", lw=1.5)
     else:
         ax.set_axis_off()
-        ax.text(0.4, 0.5, "Нет DNS-запросов от IP из отчёта", ha="center", color=INK)
+        ax.text(0.4, 0.5, "Нет данных о DNS-запросах", ha="center", color=INK)
     save(fig, output / "top_ips.png")
 
     summary = report["summary"]
     fig, ax = canvas(
         "Угрозы по уровню риска",
-        f"Всего угроз — {sum(summary.values())}  •  Повторные события одного IP объединены",
+        f"Всего угроз — {sum(summary.values())}. Каждый IP учтён один раз.",
     )
     values = list(summary.values())[::-1]
     bars = ax.barh(

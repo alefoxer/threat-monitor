@@ -7,8 +7,9 @@
       "ignored": 1,
       "status": "ok"
     },
-    "Vulners": "no_key",
-    "FIRST": "ok"
+    "Vulners": "http_403",
+    "FIRST": "ok",
+    "VirusTotal": "no_key"
   },
   "settings": {
     "dns_threshold": 10,
@@ -35,6 +36,7 @@
       "high_cvss": true
     }
   },
+  "virustotal_malicious": {},
   "summary": {
     "низкий": 1,
     "средний": 2,
@@ -54,6 +56,7 @@
         "Частые DNS-запросы",
         "Высокий CVSS"
       ],
+      "checked_domains": [],
       "points": {
         "alerts": 30,
         "dns": 21,
@@ -79,6 +82,7 @@
         "Срабатывание Suricata",
         "Высокий CVSS"
       ],
+      "checked_domains": [],
       "points": {
         "alerts": 20,
         "dns": 7,
@@ -103,6 +107,7 @@
         "Срабатывание Suricata",
         "Высокий CVSS"
       ],
+      "checked_domains": [],
       "points": {
         "alerts": 10,
         "dns": 4,
@@ -123,6 +128,7 @@
       "reasons": [
         "Частые DNS-запросы"
       ],
+      "checked_domains": [],
       "points": {
         "alerts": 0,
         "dns": 30,
@@ -143,6 +149,7 @@
       "reasons": [
         "Частые DNS-запросы"
       ],
+      "checked_domains": [],
       "points": {
         "alerts": 0,
         "dns": 15,

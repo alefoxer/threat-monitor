@@ -1,4 +1,4 @@
-"""Чтение EVE JSON и получение оценок для известных CVE."""
+"""Чтение лога Suricata и запросы к API."""
 
 import json
 import logging
@@ -21,13 +21,14 @@ def load_events(path):
     rows = []
     stats = {"used": 0, "invalid": 0, "ignored": 0, "status": "ok"}
     try:
-        # Читаю по одной строке, чтобы при ошибке не потерять остальные события.
+        # При ошибке пропускаю только одну строку.
         with open(path, "rb") as stream:
             for number, line in enumerate(stream, 1):
                 try:
                     event = json.loads(line)
                     kind = event["event_type"]
                     cves = []
+                    domain = ""
                     if kind == "alert":
                         alert = event["alert"]
                         text = (
@@ -37,13 +38,15 @@ def load_events(path):
                     elif kind != "dns" or event["dns"]["type"] not in ("query", "request"):
                         stats["ignored"] += 1
                         continue
+                    else:
+                        domain = str(event["dns"].get("rrname", "")).lower().rstrip(".")
                     ip = str(ip_address(event["src_ip"]))
                     if not isinstance(event["timestamp"], str):
                         raise TypeError
                     stamp = pd.to_datetime(event["timestamp"], utc=True, errors="coerce")
                     if not isinstance(stamp, pd.Timestamp):
                         raise TypeError
-                    rows.append((ip, stamp.floor("min"), kind, cves))
+                    rows.append((ip, stamp.floor("min"), kind, cves, domain))
                 except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                     stats["invalid"] += 1
                     logger.warning("Suricata: пропущена повреждённая строка %d", number)
@@ -53,7 +56,7 @@ def load_events(path):
     stats["used"] = len(rows)
     if stats["invalid"] and stats["status"] == "ok":
         stats["status"] = "partial" if rows else "invalid"
-    return pd.DataFrame(rows, columns=["ip", "minute", "kind", "cves"]), stats
+    return pd.DataFrame(rows, columns=["ip", "minute", "kind", "cves", "domain"]), stats
 
 
 def request_json(service, method, url, timeout, **kwargs):
@@ -81,8 +84,39 @@ def request_json(service, method, url, timeout, **kwargs):
     return {}, status
 
 
+def check_domains(events, config, offline=False):
+    """Проверяю только домены из списка в настройках, которые встречались в логе."""
+    key = config.get("virustotal_api_key")
+    if offline or not key:
+        return {}, "offline" if offline else "no_key"
+    domains = set(events["domain"]) & set(config["vt_domains"])
+    results = {}
+    if not domains:
+        return {}, "no_domains"
+    for domain in sorted(domains):
+        data, status = request_json(
+            "VirusTotal",
+            "GET",
+            "https://www.virustotal.com/api/v3/domains/" + domain,
+            config["timeout"],
+            headers={"x-apikey": key},
+        )
+        if status != "ok":
+            return results, status
+        try:
+            record = data["data"]
+            count = record["attributes"]["last_analysis_stats"]["malicious"]
+            if record["id"] != domain or type(count) is not int or count < 0:
+                raise ValueError
+            results[domain] = count
+        except (KeyError, TypeError, ValueError):
+            logger.warning("Не удалось прочитать ответ VirusTotal")
+            return results, "invalid_data"
+    return results, "ok"
+
+
 def cvss_score(document):
-    """Если нет CVSS v3, беру оценку из поля cvss.score."""
+    """Сначала ищу CVSS v3, затем общую оценку."""
     if not isinstance(document, dict):
         return None
     for keys in (("cvss3", "cvssV3", "baseScore"), ("cvss", "score")):
@@ -98,14 +132,58 @@ def cvss_score(document):
     return None
 
 
+def vulners_scores(ids, key, timeout):
+    if key:
+        payload, status = request_json(
+            "Vulners",
+            "POST",
+            VULNERS,
+            timeout,
+            headers={"X-Api-Key": key},
+            json={"id": ids, "fields": ["id", "cvss3", "cvss"]},
+        )
+        data = payload.get("data", payload)
+        docs = data.get("documents", data) if isinstance(data, dict) else {}
+        if status != "ok":
+            return {}, status
+        if not isinstance(docs, dict) or not any(c in docs for c in ids):
+            logger.warning("Vulners не вернул данные по этим CVE")
+            return {}, "no_documents"
+        return docs, status
+
+    # Без ключа запрашиваю связанную запись NVD через открытый метод Vulners.
+    docs = {}
+    for cve in ids:
+        payload, status = request_json(
+            "Vulners",
+            "GET",
+            "https://vulners.com/api/v4/search/references",
+            timeout,
+            params={"id": cve, "type": "nvd", "fields": '["id","cvss3","cvss"]'},
+        )
+        if status == "http_404":
+            continue
+        if status != "ok":
+            return docs, status
+        try:
+            rows = payload["result"]["references"].get("nvd", [])
+            for row in rows:
+                if row["id"] == "NVD:" + cve:
+                    docs[cve] = row
+        except (KeyError, TypeError, AttributeError):
+            logger.warning("Не удалось прочитать ответ Vulners")
+            return docs, "invalid_data"
+    return docs, "ok" if docs else "no_documents"
+
+
 def enrich(cves, config, offline=False):
-    """Для каждой CVE сначала проверяю ответ API, потом сохранённый пример."""
+    """Собираю оценки для каждой CVE."""
     info = {
         c: {"cvss": None, "cvss_source": None, "epss": None, "epss_date": None}
         for c in sorted(cves)
     }
     status = {
-        "Vulners": "offline" if offline else "no_key",
+        "Vulners": "offline" if offline else "no_ids",
         "FIRST": "offline" if offline else "no_ids",
     }
     try:
@@ -118,32 +196,16 @@ def enrich(cves, config, offline=False):
     key = config["vulners_api_key"]
     if not info:
         return {}, {"Vulners": "no_ids", "FIRST": "no_ids"}
-    if not offline and not key:
-        logger.info("Нет ключа Vulners. Использую опубликованные примеры для известных CVE.")
     ids = list(info)
-    # Не более 100 идентификаторов на запрос. После сбоя пропускаю остальные запросы к этому API.
+    # В один запрос помещается до 100 CVE.
     for start in range(0, len(ids), 100):
         batch = ids[start : start + 100]
         docs = {}
-        if key and not offline and status["Vulners"] in ("no_key", "ok"):
-            payload, status["Vulners"] = request_json(
-                "Vulners",
-                "POST",
-                VULNERS,
-                config["timeout"],
-                headers={"X-Api-Key": key},
-                json={"id": batch, "fields": ["id", "cvss3", "cvss"]},
-            )
-            data = payload.get("data", payload)
-            docs = data.get("documents", data) if isinstance(data, dict) else {}
-            if not isinstance(docs, dict) or not any(c in docs for c in batch):
-                docs = {}
-                if status["Vulners"] == "ok":
-                    status["Vulners"] = "no_documents"
-                    logger.warning("Vulners: нет подходящих документов")
+        if not offline and status["Vulners"] in ("no_ids", "ok", "no_documents"):
+            docs, status["Vulners"] = vulners_scores(batch, key, config["timeout"])
         for c in batch:
             score = cvss_score(docs.get(c))
-            source = "Vulners API"
+            source = "Vulners API" if key else "Vulners API (NVD)"
             if score is None:
                 score = cvss_score(cache.get(c))
                 source = "Vulners docs"
