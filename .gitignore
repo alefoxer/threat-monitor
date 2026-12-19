@@ -1,0 +1,14 @@
+.env*
+config.json
+.venv/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+/reports/*
+!/reports/report.json
+!/reports/top_ips.png
+!/reports/risk_levels.png
+
+.ruff_cache/
+/local-reports/

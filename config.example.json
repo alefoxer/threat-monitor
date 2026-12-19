@@ -1,0 +1,18 @@
+{
+  "log": "samples/eve.json",
+  "output": "reports",
+  "journal": "monitor.log",
+  "dns_threshold": 10,
+  "cvss_threshold": 7.0,
+  "risk_thresholds": [25, 50, 75],
+  "timeout": 6,
+  "vulners_api_key": "",
+  "watch_cves": ["CVE-2023-6548", "CVE-2023-6549"],
+  "smtp": {
+    "host": "",
+    "port": 465,
+    "user": "",
+    "password": "",
+    "recipient": ""
+  }
+}

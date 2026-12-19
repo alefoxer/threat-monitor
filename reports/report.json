@@ -1,0 +1,158 @@
+{
+  "log_file": "eve.json",
+  "sources": {
+    "Suricata": {
+      "used": 60,
+      "invalid": 0,
+      "ignored": 1,
+      "status": "ok"
+    },
+    "Vulners": "no_key",
+    "FIRST": "ok"
+  },
+  "settings": {
+    "dns_threshold": 10,
+    "cvss_threshold": 7.0,
+    "risk_thresholds": [
+      25,
+      50,
+      75
+    ]
+  },
+  "vulnerabilities": {
+    "CVE-2023-6548": {
+      "cvss": 8.8,
+      "cvss_source": "Vulners docs",
+      "epss": 0.03191,
+      "epss_date": "2026-12-19",
+      "high_cvss": true
+    },
+    "CVE-2023-6549": {
+      "cvss": 7.5,
+      "cvss_source": "Vulners docs",
+      "epss": 0.57633,
+      "epss_date": "2026-12-19",
+      "high_cvss": true
+    }
+  },
+  "summary": {
+    "низкий": 1,
+    "средний": 2,
+    "высокий": 1,
+    "критический": 1
+  },
+  "threats": [
+    {
+      "ip": "192.0.2.10",
+      "alerts": 3,
+      "dns_peak": 14,
+      "cves": [
+        "CVE-2023-6548"
+      ],
+      "reasons": [
+        "Срабатывание Suricata",
+        "Частые DNS-запросы",
+        "Высокий CVSS"
+      ],
+      "points": {
+        "alerts": 30,
+        "dns": 21,
+        "vulnerability": 35
+      },
+      "risk_score": 86,
+      "risk_level": "критический",
+      "actions": [
+        "logged",
+        "console",
+        "block_simulated",
+        "email_simulated"
+      ]
+    },
+    {
+      "ip": "192.0.2.20",
+      "alerts": 2,
+      "dns_peak": 5,
+      "cves": [
+        "CVE-2023-6549"
+      ],
+      "reasons": [
+        "Срабатывание Suricata",
+        "Высокий CVSS"
+      ],
+      "points": {
+        "alerts": 20,
+        "dns": 7,
+        "vulnerability": 35
+      },
+      "risk_score": 62,
+      "risk_level": "высокий",
+      "actions": [
+        "logged",
+        "console",
+        "email_simulated"
+      ]
+    },
+    {
+      "ip": "192.0.2.30",
+      "alerts": 1,
+      "dns_peak": 3,
+      "cves": [
+        "CVE-2023-6548"
+      ],
+      "reasons": [
+        "Срабатывание Suricata",
+        "Высокий CVSS"
+      ],
+      "points": {
+        "alerts": 10,
+        "dns": 4,
+        "vulnerability": 35
+      },
+      "risk_score": 49,
+      "risk_level": "средний",
+      "actions": [
+        "logged",
+        "console"
+      ]
+    },
+    {
+      "ip": "192.0.2.40",
+      "alerts": 0,
+      "dns_peak": 20,
+      "cves": [],
+      "reasons": [
+        "Частые DNS-запросы"
+      ],
+      "points": {
+        "alerts": 0,
+        "dns": 30,
+        "vulnerability": 0
+      },
+      "risk_score": 30,
+      "risk_level": "средний",
+      "actions": [
+        "logged",
+        "console"
+      ]
+    },
+    {
+      "ip": "192.0.2.50",
+      "alerts": 0,
+      "dns_peak": 10,
+      "cves": [],
+      "reasons": [
+        "Частые DNS-запросы"
+      ],
+      "points": {
+        "alerts": 0,
+        "dns": 15,
+        "vulnerability": 0
+      },
+      "risk_score": 15,
+      "risk_level": "низкий",
+      "actions": [
+        "logged"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{"timestamp": "2026-01-15T10:00:00.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node0.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:00.000000+0000", "src_ip": "192.0.2.20", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node0.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:00.000000+0000", "src_ip": "192.0.2.30", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node0.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:00.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node0.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:00.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node0.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:00.000000+0000", "src_ip": "192.0.2.60", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node0.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:02.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node1.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:02.000000+0000", "src_ip": "192.0.2.20", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node1.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:02.000000+0000", "src_ip": "192.0.2.30", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node1.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:02.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node1.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:02.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node1.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:02.000000+0000", "src_ip": "192.0.2.60", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node1.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:04.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node2.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:04.000000+0000", "src_ip": "192.0.2.20", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node2.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:04.000000+0000", "src_ip": "192.0.2.30", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node2.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:04.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node2.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:04.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node2.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:06.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node3.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:06.000000+0000", "src_ip": "192.0.2.20", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node3.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:06.000000+0000", "src_ip": "192.0.2.30", "dest_ip": "198.51.100.1", "event_type": "alert", "alert": {"signature": "Training alert CVE-2023-6548", "severity": 2, "metadata": {"cve": ["CVE_2023_6548"]}}}
+{"timestamp": "2026-01-15T10:00:06.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node3.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:06.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node3.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:08.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node4.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:08.000000+0000", "src_ip": "192.0.2.20", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node4.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:08.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node4.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:08.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node4.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:10.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node5.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:10.000000+0000", "src_ip": "192.0.2.20", "dest_ip": "198.51.100.1", "event_type": "alert", "alert": {"signature": "Training alert CVE-2023-6549", "severity": 2, "metadata": {"cve": ["CVE_2023_6549"]}}}
+{"timestamp": "2026-01-15T10:00:10.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node5.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:10.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node5.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:12.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node6.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:12.000000+0000", "src_ip": "192.0.2.20", "dest_ip": "198.51.100.1", "event_type": "alert", "alert": {"signature": "Training alert CVE-2023-6549", "severity": 2, "metadata": {"cve": ["CVE_2023_6549"]}}}
+{"timestamp": "2026-01-15T10:00:12.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node6.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:12.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node6.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:14.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node7.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:14.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node7.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:14.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node7.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:16.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node8.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:16.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node8.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:16.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node8.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:18.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node9.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:18.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node9.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:18.000000+0000", "src_ip": "192.0.2.50", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node9.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:20.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node10.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:20.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node10.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:22.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node11.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:22.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node11.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:24.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node12.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:24.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node12.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:26.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node13.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:26.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node13.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:28.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "alert", "alert": {"signature": "Training alert CVE-2023-6548", "severity": 2, "metadata": {"cve": ["CVE_2023_6548"]}}}
+{"timestamp": "2026-01-15T10:00:28.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node14.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:30.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "alert", "alert": {"signature": "Training alert CVE-2023-6548", "severity": 2, "metadata": {"cve": ["CVE_2023_6548"]}}}
+{"timestamp": "2026-01-15T10:00:30.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node15.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:32.000000+0000", "src_ip": "192.0.2.10", "dest_ip": "198.51.100.1", "event_type": "alert", "alert": {"signature": "Training alert CVE-2023-6548", "severity": 2, "metadata": {"cve": ["CVE_2023_6548"]}}}
+{"timestamp": "2026-01-15T10:00:32.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node16.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:34.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node17.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:36.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node18.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:00:38.000000+0000", "src_ip": "192.0.2.40", "dest_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "query", "rrname": "node19.example.test", "rrtype": "A"}}
+{"timestamp": "2026-01-15T10:01:00.000000+0000", "src_ip": "198.51.100.1", "event_type": "dns", "dns": {"type": "answer"}}
