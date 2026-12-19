@@ -69,6 +69,7 @@ class MonitorTests(unittest.TestCase):
     @patch("sources.requests.request")
     def test_virustotal_domain(self, request):
         events, _ = load_events(ROOT / self.cfg["log"])
+        # Подменяю ответ VirusTotal, чтобы тест работал без ключа.
         self.cfg["virustotal_api_key"] = "test"
         request.return_value.status_code = 200
         request.return_value.json.return_value = {
@@ -189,7 +190,7 @@ class MonitorTests(unittest.TestCase):
     def test_risk_boundaries(self):
         events, _ = load_events(ROOT / self.cfg["log"])
         dns = events[events.ip == "192.0.2.50"]
-        # У этого IP ровно 15 баллов.
+        # Оставляю 15 баллов и меняю пороги, чтобы проверить границы уровней.
         for cuts, level in zip(([16, 20, 25], [15, 20, 25], [10, 15, 25], [5, 10, 15]), LEVELS):
             self.cfg["risk_thresholds"] = cuts
             self.assertEqual(analyze(dns, {}, self.cfg)[0]["risk_level"], level)

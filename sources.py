@@ -18,10 +18,10 @@ FIRST = "https://api.first.org/data/v1/epss"
 
 
 def load_events(path):
+    """Из лога беру предупреждения Suricata и DNS-запросы."""
     rows = []
     stats = {"used": 0, "invalid": 0, "ignored": 0, "status": "ok"}
     try:
-        # При ошибке пропускаю только одну строку.
         with open(path, "rb") as stream:
             for number, line in enumerate(stream, 1):
                 try:
@@ -34,6 +34,7 @@ def load_events(path):
                         text = (
                             str(alert.get("signature", "")) + " " + str(alert.get("metadata", {}))
                         )
+                        # В логе номер CVE иногда записан через подчёркивания.
                         cves = [c.upper().replace("_", "-") for c in CVE.findall(text)]
                     elif kind != "dns" or event["dns"]["type"] not in ("query", "request"):
                         stats["ignored"] += 1
@@ -60,6 +61,7 @@ def load_events(path):
 
 
 def request_json(service, method, url, timeout, **kwargs):
+    """При сбое возвращаю пустой ответ и причину ошибки."""
     try:
         response = requests.request(method, url, timeout=timeout, allow_redirects=False, **kwargs)
         if response.status_code == 429:
@@ -85,14 +87,14 @@ def request_json(service, method, url, timeout, **kwargs):
 
 
 def check_domains(events, config, offline=False):
-    """Проверяю только домены из списка в настройках, которые встречались в логе."""
+    """Отправляю в VirusTotal только домены, указанные в настройках."""
     key = config.get("virustotal_api_key")
     domains = set(events["domain"]) & set(config["vt_domains"])
     results = {}
     if not domains:
         return {}, "no_domains"
     if offline or not key:
-        # В учебном логе можно повторить проверку с сохранённым результатом.
+        # Сохранённый ответ подходит только для учебного лога.
         if (ROOT / config["log"]).resolve() == (ROOT / "samples/eve.json").resolve():
             try:
                 sample = json.loads((ROOT / "samples/virustotal.json").read_text(encoding="utf-8"))
@@ -127,7 +129,7 @@ def check_domains(events, config, offline=False):
 
 
 def cvss_score(document):
-    """Сначала ищу CVSS v3, затем общую оценку."""
+    """Если оценки CVSS v3 нет, беру значение из cvss.score."""
     if not isinstance(document, dict):
         return None
     for keys in (("cvss3", "cvssV3", "baseScore"), ("cvss", "score")):
@@ -163,7 +165,7 @@ def vulners_scores(ids, key, timeout):
 
 
 def enrich(cves, config, offline=False):
-    """Собираю оценки для каждой CVE."""
+    """По номеру CVE нахожу оценку CVSS и вероятность эксплуатации."""
     info = {
         c: {"cvss": None, "cvss_source": None, "epss": None, "epss_date": None}
         for c in sorted(cves)
@@ -185,7 +187,7 @@ def enrich(cves, config, offline=False):
     if not info:
         return {}, {"Vulners": "no_ids", "FIRST": "no_ids"}
     ids = list(info)
-    # В один запрос помещается до 100 CVE.
+    # Запрашиваю не больше 100 CVE за один раз.
     for start in range(0, len(ids), 100):
         batch = ids[start : start + 100]
         docs = {}

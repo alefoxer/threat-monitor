@@ -6,7 +6,6 @@ import logging
 import re
 import smtplib
 import ssl
-from bisect import bisect_right
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -16,29 +15,50 @@ from sources import CVE, ROOT, check_domains, enrich, load_events
 logger = logging.getLogger(__name__)
 
 
-def score_risk(alerts, peak, records, threshold):
+def score_risk(alerts, peak, records, threshold, detections=None):
+    """Считаю баллы по каждому признаку и складываю их."""
+    # Если у IP несколько CVE, беру ту, которая даёт больше баллов.
+    cve_points = 0
+    for record in records:
+        cvss = record["cvss"] or 0
+        epss = record["epss"] or 0
+        cve_points = max(cve_points, int(4 * cvss + 10 * epss))
+
     points = {
         "alerts": min(30, 10 * alerts),
         "dns": min(30, 15 * peak // threshold),
-        "vulnerability": max(
-            (int(4 * (r["cvss"] or 0) + 10 * (r["epss"] or 0)) for r in records), default=0
-        ),
+        "vulnerability": cve_points,
     }
+    # Ноль означает, что домен проверили. None означает, что ответа нет.
+    if detections is not None:
+        points["virustotal"] = min(20, 5 * detections)
     return min(100, sum(points.values())), points
 
 
+def risk_level(score, thresholds):
+    medium, high, critical = thresholds
+    if score >= critical:
+        return "критический"
+    if score >= high:
+        return "высокий"
+    if score >= medium:
+        return "средний"
+    return "низкий"
+
+
 def analyze(events, info, config, vt=None):
+    """Объединяю события с одного IP в одну запись отчёта."""
     vt = vt or {}
     findings = []
     observed = set()
     threshold = config["dns_threshold"]
 
-    def add(ip, alerts, peak, cves, reasons, domains=None):
-        score, points = score_risk(alerts, peak, [info[c] for c in cves], threshold)
-        if domains:
-            points["virustotal"] = min(20, 5 * max(vt[d] for d in domains))
-            score = min(100, score + points["virustotal"])
-        level = LEVELS[bisect_right(config["risk_thresholds"], score)]
+    def add_finding(ip, alerts, peak, cves, reasons, domains=None):
+        records = [info[cve] for cve in cves]
+        # Из всех доменов выбираю тот, который чаще отмечали как вредоносный.
+        detections = max(vt[name] for name in domains) if domains else None
+        score, points = score_risk(alerts, peak, records, threshold, detections)
+        level = risk_level(score, config["risk_thresholds"])
         findings.append(
             {
                 "ip": ip,
@@ -55,6 +75,7 @@ def analyze(events, info, config, vt=None):
 
     for ip, group in events.groupby("ip"):
         alerts = int((group["kind"] == "alert").sum())
+        # Считаю запросы по минутам и выбираю самую активную минуту.
         counts = group.loc[group["kind"] == "dns", "minute"].value_counts()
         peak = int(counts.max()) if not counts.empty else 0
         cves = sorted({c for values in group["cves"] for c in values})
@@ -70,12 +91,12 @@ def analyze(events, info, config, vt=None):
         if any(info[c]["high_cvss"] for c in cves):
             reasons.append("Высокий CVSS")
         if reasons:
-            add(ip, alerts, peak, cves, reasons, domains)
+            add_finding(ip, alerts, peak, cves, reasons, domains)
 
-    # У CVE из настроек может не быть связанного IP.
+    # Если CVE есть только в настройках, записываю её без IP.
     for cve in sorted(set(info) - observed):
         if info[cve]["high_cvss"]:
-            add(None, 0, 0, [cve], ["Высокий балл CVSS у уязвимости из списка"])
+            add_finding(None, 0, 0, [cve], ["Высокий балл CVSS у уязвимости из списка"])
     return sorted(findings, key=lambda row: -row["risk_score"])
 
 
@@ -109,21 +130,21 @@ def respond(item, config, send_email=False):
     message = f"{target} | риск {level} ({item['risk_score']}/100) | " + ", ".join(item["reasons"])
     logger.info(message)
     actions = ["logged"]
-    if level != LEVELS[0]:
+    if level != "низкий":
         print(message)
         actions.append("console")
-    if level == LEVELS[3] and item["ip"]:
-        print("  Учебная блокировка IP", target)
+    if level == "критический" and item["ip"]:
+        print("  Имитация блокировки IP", target)
         logger.info("Имитация блокировки IP %s", target)
         actions.append("block_simulated")
-    if level in LEVELS[2:]:
+    if level in ("высокий", "критический"):
         action = notify(message, config["smtp"] if send_email else {}, config["timeout"])
         print(
             " ",
             {
                 "email_sent": "Письмо отправлено",
                 "email_failed": "Не удалось отправить письмо",
-                "email_simulated": "Отправка письма имитируется",
+                "email_simulated": "Имитация отправки письма",
             }[action],
         )
         actions.append(action)
@@ -131,6 +152,7 @@ def respond(item, config, send_email=False):
 
 
 def settings():
+    """Беру настройки из файла. Параметры из команды имеют приоритет."""
     parser = argparse.ArgumentParser(description="Проверка событий Suricata")
     parser.add_argument("--config", type=Path, help="Путь к локальному config.json")
     parser.add_argument("--log", type=Path, help="Файл Suricata EVE JSON")
@@ -217,6 +239,7 @@ def main():
     report = {
         "log_file": config["log"].name,
         "sources": {"Suricata": stats, **status},
+        # В отчёт добавляю только пороги. В полном файле настроек есть ключи.
         "settings": {k: config[k] for k in ("dns_threshold", "cvss_threshold", "risk_thresholds")},
         "vulnerabilities": info,
         "virustotal_malicious": vt,

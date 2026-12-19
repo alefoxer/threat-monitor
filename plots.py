@@ -27,7 +27,9 @@ def save(fig, path):
 
 
 def make_plots(report, output):
+    """Строю два графика по тем же данным, что попали в JSON."""
     threshold = report["settings"]["dns_threshold"]
+    # Показываю пять IP с самым большим числом запросов за минуту.
     ranked = sorted(
         (t for t in report["threats"] if t["ip"] and t["dns_peak"]), key=lambda t: -t["dns_peak"]
     )[:5]
@@ -57,7 +59,8 @@ def make_plots(report, output):
         "Угрозы по уровню риска",
         f"Всего угроз — {sum(summary.values())}. Каждый IP учтён один раз.",
     )
-    values = list(summary.values())[::-1]
+    # Начинаю с критического риска.
+    values = [summary[level] for level in reversed(LEVELS)]
     bars = ax.barh(
         [level.capitalize() for level in reversed(LEVELS)], values, height=0.54, color=COLORS[::-1]
     )
