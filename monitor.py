@@ -202,8 +202,11 @@ def main():
     info, status = enrich(ids, config, args.offline)
     vt, status["VirusTotal"] = check_domains(events, config, args.offline)
     if vt:
+        source = (
+            "Сохранённый ответ VirusTotal" if status["VirusTotal"] == "sample" else "VirusTotal API"
+        )
         for name, count in vt.items():
-            print(f"VirusTotal — {name}, срабатываний: {count}")
+            print(f"{source} — {name}, срабатываний: {count}")
     if any(v["cvss_source"] == "Vulners docs" for v in info.values()):
         print("Использован сохранённый пример Vulners.")
     if any(v["epss"] is not None for v in info.values()):

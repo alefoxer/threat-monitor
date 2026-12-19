@@ -7,9 +7,9 @@
       "ignored": 1,
       "status": "ok"
     },
-    "Vulners": "http_403",
+    "Vulners": "no_key",
     "FIRST": "ok",
-    "VirusTotal": "no_key"
+    "VirusTotal": "ok"
   },
   "settings": {
     "dns_threshold": 10,
@@ -36,7 +36,9 @@
       "high_cvss": true
     }
   },
-  "virustotal_malicious": {},
+  "virustotal_malicious": {
+    "example.org": 0
+  },
   "summary": {
     "низкий": 1,
     "средний": 2,
@@ -56,11 +58,14 @@
         "Частые DNS-запросы",
         "Высокий CVSS"
       ],
-      "checked_domains": [],
+      "checked_domains": [
+        "example.org"
+      ],
       "points": {
         "alerts": 30,
         "dns": 21,
-        "vulnerability": 35
+        "vulnerability": 35,
+        "virustotal": 0
       },
       "risk_score": 86,
       "risk_level": "критический",

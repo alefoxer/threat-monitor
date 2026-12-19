@@ -87,12 +87,23 @@ def request_json(service, method, url, timeout, **kwargs):
 def check_domains(events, config, offline=False):
     """Проверяю только домены из списка в настройках, которые встречались в логе."""
     key = config.get("virustotal_api_key")
-    if offline or not key:
-        return {}, "offline" if offline else "no_key"
     domains = set(events["domain"]) & set(config["vt_domains"])
     results = {}
     if not domains:
         return {}, "no_domains"
+    if offline or not key:
+        # В учебном логе можно повторить проверку с сохранённым результатом.
+        if (ROOT / config["log"]).resolve() == (ROOT / "samples/eve.json").resolve():
+            try:
+                sample = json.loads((ROOT / "samples/virustotal.json").read_text(encoding="utf-8"))
+                for name, count in sample["malicious"].items():
+                    if name in domains and type(count) is int and count >= 0:
+                        results[name] = count
+                if results:
+                    return results, "sample"
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                logger.warning("Не удалось прочитать пример VirusTotal")
+        return {}, "offline" if offline else "no_key"
     for domain in sorted(domains):
         data, status = request_json(
             "VirusTotal",
@@ -133,47 +144,22 @@ def cvss_score(document):
 
 
 def vulners_scores(ids, key, timeout):
-    if key:
-        payload, status = request_json(
-            "Vulners",
-            "POST",
-            VULNERS,
-            timeout,
-            headers={"X-Api-Key": key},
-            json={"id": ids, "fields": ["id", "cvss3", "cvss"]},
-        )
-        data = payload.get("data", payload)
-        docs = data.get("documents", data) if isinstance(data, dict) else {}
-        if status != "ok":
-            return {}, status
-        if not isinstance(docs, dict) or not any(c in docs for c in ids):
-            logger.warning("Vulners не вернул данные по этим CVE")
-            return {}, "no_documents"
-        return docs, status
-
-    # Без ключа запрашиваю связанную запись NVD через открытый метод Vulners.
-    docs = {}
-    for cve in ids:
-        payload, status = request_json(
-            "Vulners",
-            "GET",
-            "https://vulners.com/api/v4/search/references",
-            timeout,
-            params={"id": cve, "type": "nvd", "fields": '["id","cvss3","cvss"]'},
-        )
-        if status == "http_404":
-            continue
-        if status != "ok":
-            return docs, status
-        try:
-            rows = payload["result"]["references"].get("nvd", [])
-            for row in rows:
-                if row["id"] == "NVD:" + cve:
-                    docs[cve] = row
-        except (KeyError, TypeError, AttributeError):
-            logger.warning("Не удалось прочитать ответ Vulners")
-            return docs, "invalid_data"
-    return docs, "ok" if docs else "no_documents"
+    payload, status = request_json(
+        "Vulners",
+        "POST",
+        VULNERS,
+        timeout,
+        headers={"X-Api-Key": key},
+        json={"id": ids, "fields": ["id", "cvss3", "cvss"]},
+    )
+    data = payload.get("data", payload)
+    docs = data.get("documents", data) if isinstance(data, dict) else {}
+    if status != "ok":
+        return {}, status
+    if not isinstance(docs, dict) or not any(c in docs for c in ids):
+        logger.warning("Vulners не вернул данные по этим CVE")
+        return {}, "no_documents"
+    return docs, status
 
 
 def enrich(cves, config, offline=False):
@@ -194,6 +180,8 @@ def enrich(cves, config, offline=False):
         logger.warning("Пример Vulners недоступен")
         cache = {}
     key = config["vulners_api_key"]
+    if not key and not offline:
+        status["Vulners"] = "no_key"
     if not info:
         return {}, {"Vulners": "no_ids", "FIRST": "no_ids"}
     ids = list(info)
@@ -205,7 +193,7 @@ def enrich(cves, config, offline=False):
             docs, status["Vulners"] = vulners_scores(batch, key, config["timeout"])
         for c in batch:
             score = cvss_score(docs.get(c))
-            source = "Vulners API" if key else "Vulners API (NVD)"
+            source = "Vulners API"
             if score is None:
                 score = cvss_score(cache.get(c))
                 source = "Vulners docs"

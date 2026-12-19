@@ -93,6 +93,7 @@ class MonitorTests(unittest.TestCase):
     @patch("sources.requests.request")
     def test_virustotal_limits(self, request):
         events, _ = load_events(ROOT / self.cfg["log"])
+        self.cfg["log"] = "other.json"
         self.assertEqual(check_domains(events, self.cfg), ({}, "no_key"))
         self.cfg["virustotal_api_key"] = "test"
         self.assertEqual(check_domains(events, self.cfg, offline=True), ({}, "offline"))
@@ -102,29 +103,18 @@ class MonitorTests(unittest.TestCase):
             self.assertEqual(check_domains(events, self.cfg), ({}, "rate_limit"))
 
     @patch("sources.requests.request")
-    def test_public_vulners(self, request):
-        cve = self.ids[0]
-        public = Mock(status_code=200)
-        public.json.return_value = {
-            "result": {
-                "references": {
-                    "nvd": [
-                        {"id": "NVD:" + self.ids[1], "cvss": {"score": 3}},
-                        {"id": "NVD:" + cve, "cvss": {"score": 9.1}},
-                    ]
-                }
-            }
-        }
-        first = Mock(status_code=200)
-        first.json.return_value = {"data": []}
-        request.side_effect = [public, first]
-        info, status = enrich([cve], self.cfg)
-        self.assertEqual(status["Vulners"], "ok")
-        self.assertNotIn("headers", request.call_args_list[0].kwargs)
-        self.assertEqual(info[cve]["cvss"], 9.1)
+    def test_saved_virustotal_result(self, request):
+        events, _ = load_events(ROOT / self.cfg["log"])
+        self.assertEqual(check_domains(events, self.cfg), ({"example.org": 0}, "sample"))
+        self.cfg["virustotal_api_key"] = "test"
+        self.assertEqual(
+            check_domains(events, self.cfg, offline=True), ({"example.org": 0}, "sample")
+        )
+        request.assert_not_called()
 
     @patch("sources.requests.request")
     def test_vulners_forbidden(self, request):
+        self.cfg["vulners_api_key"] = "test"
         first = Mock(status_code=200)
         first.json.return_value = {"data": [{"cve": self.ids[0], "epss": "0.12"}]}
         request.side_effect = [Mock(status_code=403), first]
