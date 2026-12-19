@@ -1,6 +1,8 @@
 """Проверки выполняются без сетевых запросов и реальной почты."""
 
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -125,6 +127,45 @@ class MonitorTests(unittest.TestCase):
         smtp.side_effect = OSError()
         with self.assertLogs(level="WARNING"):
             self.assertEqual(notify("Проверка", settings, 3), "email_failed")
+
+    def test_risk_boundaries(self):
+        events, _ = load_events(ROOT / self.cfg["log"])
+        dns = events[events.ip == "192.0.2.50"]
+        # У этого адреса 15 баллов. Проверяю включение нижней границы уровня.
+        for cuts, level in zip(([16, 20, 25], [15, 20, 25], [10, 15, 25], [5, 10, 15]), LEVELS):
+            self.cfg["risk_thresholds"] = cuts
+            self.assertEqual(analyze(dns, {}, self.cfg)[0]["risk_level"], level)
+
+    def test_cli_report_and_log(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            journal = out / "run.log"
+            config = out / "config.json"
+            config.write_text(json.dumps({"journal": str(journal)}), encoding="utf-8")
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "monitor.py"),
+                    "--offline",
+                    "--config",
+                    str(config),
+                    "--dns-threshold",
+                    "15",
+                    "--output",
+                    folder,
+                ],
+                check=True,
+                capture_output=True,
+                timeout=90,
+            )
+            report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["settings"]["dns_threshold"], 15)
+            self.assertEqual(len(report["threats"]), 4)
+            self.assertIn("block_simulated", report["threats"][0]["actions"])
+            self.assertIn("192.0.2.10", journal.read_text(encoding="utf-8"))
+            self.assertNotIn("vulners_api_key", report["settings"])
+            for name in ("top_ips.png", "risk_levels.png"):
+                self.assertGreater((out / name).stat().st_size, 1000)
 
     def test_empty_charts(self):
         with tempfile.TemporaryDirectory() as folder:
