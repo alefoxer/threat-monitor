@@ -21,7 +21,7 @@ def load_events(path):
     rows = []
     stats = {"used": 0, "invalid": 0, "ignored": 0, "status": "ok"}
     try:
-        # Декодируем по строкам, чтобы битые байты не испортили весь файл.
+        # Читаю по одной строке, чтобы при ошибке не потерять остальные события.
         with open(path, "rb") as stream:
             for number, line in enumerate(stream, 1):
                 try:
@@ -82,7 +82,7 @@ def request_json(service, method, url, timeout, **kwargs):
 
 
 def cvss_score(document):
-    """Предпочитаем CVSS v3, затем обобщённое поле Vulners."""
+    """Если нет CVSS v3, беру оценку из поля cvss.score."""
     if not isinstance(document, dict):
         return None
     for keys in (("cvss3", "cvssV3", "baseScore"), ("cvss", "score")):
@@ -99,7 +99,7 @@ def cvss_score(document):
 
 
 def enrich(cves, config, offline=False):
-    """Объединяем по CVE. Сетевые данные имеют приоритет над примером."""
+    """Для каждой CVE сначала проверяю ответ API, потом сохранённый пример."""
     info = {
         c: {"cvss": None, "cvss_source": None, "epss": None, "epss_date": None}
         for c in sorted(cves)
@@ -121,7 +121,7 @@ def enrich(cves, config, offline=False):
     if not offline and not key:
         logger.info("Нет ключа Vulners. Использую опубликованные примеры для известных CVE.")
     ids = list(info)
-    # Не более 100 идентификаторов на запрос. После сбоя источник не опрашиваем повторно.
+    # Не более 100 идентификаторов на запрос. После сбоя пропускаю остальные запросы к этому API.
     for start in range(0, len(ids), 100):
         batch = ids[start : start + 100]
         docs = {}

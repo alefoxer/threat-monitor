@@ -63,7 +63,7 @@ def analyze(events, info, config):
         if reasons:
             add(ip, alerts, peak, cves, reasons)
 
-    # Контрольный список проверяется и при отсутствии лога. IP ему не приписываем.
+    # Если CVE есть только в списке из настроек, её IP неизвестен.
     for cve in sorted(set(info) - observed):
         if info[cve]["high_cvss"]:
             add(None, 0, 0, [cve], ["Высокий CVSS в контрольном списке"])
