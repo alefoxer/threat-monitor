@@ -1,5 +1,4 @@
 {
-  "log_file": "eve.json",
   "sources": {
     "Suricata": {
       "used": 60,
@@ -7,10 +6,10 @@
       "ignored": 1,
       "status": "ok"
     },
-    "Vulners": "no_key",
-    "FIRST": "ok",
-    "VirusTotal": "ok"
+    "VirusTotal": "ok",
+    "FIRST": "ok"
   },
+  "log_file": "eve.json",
   "settings": {
     "dns_threshold": 10,
     "cvss_threshold": 7.0,
@@ -23,14 +22,12 @@
   "vulnerabilities": {
     "CVE-2023-6548": {
       "cvss": 8.8,
-      "cvss_source": "Vulners docs",
       "epss": 0.03191,
       "epss_date": "2026-12-19",
       "high_cvss": true
     },
     "CVE-2023-6549": {
       "cvss": 7.5,
-      "cvss_source": "Vulners docs",
       "epss": 0.57633,
       "epss_date": "2026-12-19",
       "high_cvss": true
@@ -53,13 +50,13 @@
       "cves": [
         "CVE-2023-6548"
       ],
+      "checked_domains": [
+        "example.org"
+      ],
       "reasons": [
         "Срабатывание Suricata",
         "Частые DNS-запросы",
         "Высокий CVSS"
-      ],
-      "checked_domains": [
-        "example.org"
       ],
       "points": {
         "alerts": 30,
@@ -83,15 +80,16 @@
       "cves": [
         "CVE-2023-6549"
       ],
+      "checked_domains": [],
       "reasons": [
         "Срабатывание Suricata",
         "Высокий CVSS"
       ],
-      "checked_domains": [],
       "points": {
         "alerts": 20,
         "dns": 7,
-        "vulnerability": 35
+        "vulnerability": 35,
+        "virustotal": 0
       },
       "risk_score": 62,
       "risk_level": "высокий",
@@ -108,15 +106,16 @@
       "cves": [
         "CVE-2023-6548"
       ],
+      "checked_domains": [],
       "reasons": [
         "Срабатывание Suricata",
         "Высокий CVSS"
       ],
-      "checked_domains": [],
       "points": {
         "alerts": 10,
         "dns": 4,
-        "vulnerability": 35
+        "vulnerability": 35,
+        "virustotal": 0
       },
       "risk_score": 49,
       "risk_level": "средний",
@@ -130,14 +129,15 @@
       "alerts": 0,
       "dns_peak": 20,
       "cves": [],
+      "checked_domains": [],
       "reasons": [
         "Частые DNS-запросы"
       ],
-      "checked_domains": [],
       "points": {
         "alerts": 0,
         "dns": 30,
-        "vulnerability": 0
+        "vulnerability": 0,
+        "virustotal": 0
       },
       "risk_score": 30,
       "risk_level": "средний",
@@ -151,14 +151,15 @@
       "alerts": 0,
       "dns_peak": 10,
       "cves": [],
+      "checked_domains": [],
       "reasons": [
         "Частые DNS-запросы"
       ],
-      "checked_domains": [],
       "points": {
         "alerts": 0,
         "dns": 15,
-        "vulnerability": 0
+        "vulnerability": 0,
+        "virustotal": 0
       },
       "risk_score": 15,
       "risk_level": "низкий",

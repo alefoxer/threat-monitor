@@ -8,8 +8,8 @@
   "timeout": 6,
   "virustotal_api_key": "",
   "vt_domains": ["example.org"],
-  "vulners_api_key": "",
-  "watch_cves": ["CVE-2023-6548", "CVE-2023-6549"],
+  "cvss": {"CVE-2023-6548": 8.8, "CVE-2023-6549": 7.5},
+  "vt_sample": {"checked_at": "2026-12-19T20:10:16+00:00", "malicious": {"example.org": 0}},
   "smtp": {
     "host": "",
     "port": 465,
